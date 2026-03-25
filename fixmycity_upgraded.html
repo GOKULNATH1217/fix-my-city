@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Fix My City</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* ============================================================
+   CSS VARIABLES & RESET
+============================================================ */
+:root {
+  --bg: #f5f2eb;
+  --bg2: #edeae1;
+  --ink: #1a1a1a;
+  --ink2: #444;
+  --muted: #888;
+  --accent: #e63e2f;
+  --accent2: #ff6b5b;
+  --green: #2d8c4e;
+  --yellow: #f5a623;
+  --blue: #2563eb;
+  --surface: #fff;
+  --surface2: #faf9f6;
+  --border: #ddd8cc;
+  --shadow: rgba(0,0,0,0.07);
+  --font-head: 'Bebas Neue', sans-serif;
+  --font-body: 'Outfit', sans-serif;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --transition: 0.22s cubic-bezier(0.4,0,0.2,1);
+}
+
+[data-theme="dark"] {
+  --bg: #141414;
+  --bg2: #1e1e1e;
+  --ink: #f0ede6;
+  --ink2: #bbb;
+  --muted: #666;
+  --surface: #242424;
+  --surface2: #1c1c1c;
+  --border: #333;
+  --shadow: rgba(0,0,0,0.3);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background var(--transition), color var(--transition);
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0.45;
+}
+
+/* ============================================================
+   NAV
+============================================================ */
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.1rem 2rem;
+  border-bottom: 1.5px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 500;
+  gap: 1rem;
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.logo {
+  font-family: var(--font-head);
+  font-size: 26px;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  line-height: 1;
+  flex-shrink: 0;
+}
+.logo span { color: var(--accent); }
+
+.nav-tabs { display: flex; gap: 4px; }
+
+.tab {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 16px;
+  border-radius: 100px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: all var(--transition);
+  color: var(--ink2);
+  background: transparent;
+  font-family: var(--font-body);
+}
+.tab:hover { border-color: var(--border); background: var(--surface); }
+.tab.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Dark mode toggle */
+.dark-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+.dark-toggle:hover { border-color: var(--accent); transform: scale(1.1); }
+
+/* Notification bell */
+.notif-wrap { position: relative; }
+.notif-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  transition: all var(--transition);
+  position: relative;
+  flex-shrink: 0;
+}
+.notif-btn:hover { border-color: var(--accent); transform: scale(1.1); }
+.notif-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 17px;
+  height: 17px;
+  background: var(--accent);
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 700;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--bg);
+  opacity: 0;
+  transform: scale(0);
+  transition: all 0.25s cubic-bezier(0.34,1.56,0.64,1);
+}
+.notif-badge.visible { opacity: 1; transform: scale(1); }
+
+.notif-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 300px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 40px var(--shadow);
+  z-index: 600;
+  overflow: hidden;
+  display: none;
+  animation: dropIn 0.22s ease;
+}
+.notif-panel.open { display: block; }
+
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.notif-head-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+.notif-clear {
+  font-size: 11px;
+  color: var(--accent);
+  cursor: pointer;
+  background: none;
+  border: none;
+  font-family: var(--font-body);
+  font-weight: 600;
+  padding: 0;
+}
+.notif-clear:hover { text-decoration: underline; }
+.notif-list { max-height: 280px; overflow-y: auto; }
+.notif-item {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--ink2);
+  line-height: 1.5;
+  animation: fadeUp 0.3s ease;
+}
+.notif-item:last-child { border-bottom: none; }
+.notif-item strong { color: var(--ink); }
+.notif-empty {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.report-nav-btn {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: 100px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  transition: background var(--transition), transform var(--transition);
+  letter-spacing: 0.02em;
+  font-family: var(--font-body);
+  white-space: nowrap;
+}
+.report-nav-btn:hover { background: var(--accent2); transform: scale(1.03); }
+
+/* ============================================================
+   PAGE SYSTEM
+============================================================ */
+.page { display: none; animation: fadeUp 0.35s ease both; }
+.page.active { display: block; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   HOME / HERO
+============================================================ */
+.hero {
+  padding: 3.5rem 2rem 2.5rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
+  align-items: center;
+}
+
+.hero-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1.5px solid var(--accent);
+  border-radius: 100px;
+  padding: 4px 14px;
+  margin-bottom: 1.25rem;
+}
+
+.hero h1 {
+  font-family: var(--font-head);
+  font-size: clamp(52px, 7.5vw, 90px);
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  margin-bottom: 1.25rem;
+}
+.hero h1 .line2 { color: var(--accent); display: block; }
+
+.hero p {
+  font-size: 15.5px;
+  color: var(--ink2);
+  line-height: 1.7;
+  max-width: 420px;
+  margin-bottom: 2rem;
+}
+
+.hero-btns { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+.btn-primary {
+  font-size: 14px; font-weight: 600;
+  padding: 11px 26px;
+  border-radius: 100px;
+  background: var(--accent); color: #fff;
+  border: none; cursor: pointer;
+  transition: background var(--transition), transform var(--transition);
+  letter-spacing: 0.02em;
+  font-family: var(--font-body);
+}
+.btn-primary:hover { background: var(--accent2); transform: translateY(-2px); }
+
+.btn-secondary {
+  font-size: 14px; font-weight: 500;
+  padding: 11px 26px;
+  border-radius: 100px;
+  background: transparent; color: var(--ink);
+  border: 1.5px solid var(--border);
+  cursor: pointer;
+  transition: all var(--transition);
+  font-family: var(--font-body);
+}
+.btn-secondary:hover { border-color: var(--ink); background: var(--surface); }
+
+.stats-strip {
+  display: flex; gap: 2rem;
+  margin-top: 2.5rem; padding-top: 2rem;
+  border-top: 1.5px solid var(--border);
+}
+.stat-num {
+  font-family: var(--font-head);
+  font-size: 36px; color: var(--ink); line-height: 1;
+}
+.stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* Hero preview cards */
+.hero-right { position: relative; }
+.preview-stack { position: relative; height: 370px; }
+.preview-card {
+  position: absolute;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  width: 280px;
+  box-shadow: 0 4px 20px var(--shadow);
+  animation: floatCard 4s ease-in-out infinite;
+  transition: background var(--transition), border-color var(--transition);
+}
+.preview-card:nth-child(1) { top: 0; left: 20px; animation-delay: 0s; z-index: 3; }
+.preview-card:nth-child(2) { top: 95px; left: 60px; animation-delay: 1.3s; z-index: 2; }
+.preview-card:nth-child(3) { top: 200px; left: 10px; animation-delay: 2.6s; z-index: 1; }
+
+@keyframes floatCard {
+  0%,100% { transform: translateY(0); }
+  50%      { transform: translateY(-7px); }
+}
+
+.pc-tag {
+  display: inline-block;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 3px 10px; border-radius: 100px;
+  margin-bottom: 7px;
+}
+.tag-road      { background: #fef3c7; color: #92400e; }
+.tag-light     { background: #dbeafe; color: #1e40af; }
+.tag-water     { background: #d1fae5; color: #065f46; }
+.tag-garbage   { background: #fce7f3; color: #9d174d; }
+.tag-park      { background: #ecfdf5; color: #166534; }
+.tag-other     { background: #f3f4f6; color: #374151; }
+
+.pc-title { font-size: 13.5px; font-weight: 600; color: var(--ink); margin-bottom: 4px; line-height: 1.3; }
+.pc-loc   { font-size: 11.5px; color: var(--muted); margin-bottom: 10px; }
+.pc-footer { display: flex; align-items: center; justify-content: space-between; }
+.pc-time  { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+
+.status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+.dot-open     { background: var(--yellow); }
+.dot-progress { background: var(--blue); }
+.dot-fixed    { background: var(--green); }
+
+.upvote-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 500;
+  padding: 4px 11px; border-radius: 100px;
+  border: 1.5px solid var(--border);
+  background: transparent; cursor: pointer;
+  transition: all var(--transition);
+  color: var(--ink2);
+  font-family: var(--font-body);
+}
+.upvote-btn:hover  { border-color: var(--accent); color: var(--accent); }
+.upvote-btn.voted  { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* ============================================================
+   DASHBOARD PAGE
+============================================================ */
+.dashboard-wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+.dash-title {
+  font-family: var(--font-head);
+  font-size: 42px;
+  letter-spacing: 0.03em;
+  margin-bottom: 0.25rem;
+}
+.dash-subtitle { font-size: 14px; color: var(--muted); margin-bottom: 2rem; }
+
+.dash-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 2rem;
+}
+.dash-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.4rem 1.5rem;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.dash-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px var(--shadow); }
+.dash-card-icon { font-size: 26px; margin-bottom: 10px; }
+.dash-card-num {
+  font-family: var(--font-head);
+  font-size: 42px;
+  line-height: 1;
+  color: var(--ink);
+}
+.dash-card-label { font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 500; }
+.dash-card-accent { border-color: var(--accent); }
+.dash-card-green  { border-color: var(--green); }
+.dash-card-blue   { border-color: var(--blue); }
+
+.dash-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 2rem;
+}
+
+.dash-panel {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.4rem 1.5rem;
+  transition: background var(--transition), border-color var(--transition);
+}
+.dash-panel-title {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 1rem;
+}
+
+/* Bar chart */
+.bar-item { margin-bottom: 12px; }
+.bar-label-row {
+  display: flex; justify-content: space-between;
+  font-size: 12.5px; color: var(--ink2);
+  margin-bottom: 5px;
+}
+.bar-track {
+  height: 8px;
+  background: var(--bg2);
+  border-radius: 100px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 100px;
+  background: var(--accent);
+  transition: width 1s cubic-bezier(0.4,0,0.2,1);
+}
+.bar-fill.green { background: var(--green); }
+.bar-fill.blue  { background: var(--blue); }
+
+/* Top category badge */
+.top-cat-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 16px;
+  border-radius: 100px;
+  font-size: 13px; font-weight: 600;
+  margin-top: 8px;
+}
+
+/* Recent activity list */
+.activity-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px; color: var(--ink2);
+  line-height: 1.5;
+}
+.activity-item:last-child { border-bottom: none; }
+.activity-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent); flex-shrink: 0; margin-top: 5px;
+}
+
+/* ============================================================
+   FEED PAGE
+============================================================ */
+.feed-wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+.feed-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;
+}
+.feed-title {
+  font-family: var(--font-head);
+  font-size: 40px;
+  letter-spacing: 0.03em;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 100px;
+  padding: 7px 16px;
+  transition: border-color var(--transition);
+  width: 240px;
+}
+.search-bar:focus-within { border-color: var(--accent); }
+.search-bar input {
+  border: none; background: transparent;
+  color: var(--ink); font-family: var(--font-body);
+  font-size: 13px; outline: none; width: 100%;
+}
+.search-bar input::placeholder { color: var(--muted); }
+
+.filters {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+.filter-btn {
+  font-size: 12px; font-weight: 500;
+  padding: 6px 15px;
+  border-radius: 100px;
+  border: 1.5px solid var(--border);
+  background: transparent; cursor: pointer;
+  transition: all var(--transition);
+  color: var(--ink2);
+  font-family: var(--font-body);
+}
+.filter-btn:hover { border-color: var(--ink); color: var(--ink); }
+.filter-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.issues-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+/* Issue card */
+.issue-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.2rem;
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+  animation: fadeUp 0.35s ease both;
+  display: flex; flex-direction: column;
+}
+.issue-card:hover { transform: translateY(-3px); box-shadow: 0 8px 28px var(--shadow); border-color: #ccc; }
+
+.ic-photos {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.ic-photos.single { grid-template-columns: 1fr; }
+.ic-photos.two    { grid-template-columns: 1fr 1fr; }
+.ic-photos.multi  { grid-template-columns: 1fr 1fr; }
+.ic-photos img {
+  width: 100%; object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+.ic-photos.single img { height: 160px; }
+.ic-photos.two img    { height: 110px; }
+.ic-photos.multi img  { height: 90px; }
+.ic-photos.multi img:first-child { grid-column: 1/-1; height: 130px; }
+
+.ic-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+.ic-title { font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.3; margin-bottom: 5px; }
+.ic-body  { font-size: 13px; color: var(--ink2); line-height: 1.6; margin-bottom: 10px; flex-grow: 1; }
+.ic-loc   { font-size: 12px; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 5px; }
+.ic-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 10px; }
+.ic-meta  { font-size: 11px; color: var(--muted); }
+
+.status-badge {
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 3px 10px; border-radius: 100px;
+}
+.badge-open     { background: #fef3c7; color: #92400e; }
+.badge-progress { background: #dbeafe; color: #1e40af; }
+.badge-fixed    { background: #d1fae5; color: #065f46; }
+
+/* Comments section */
+.comments-section {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.comments-toggle {
+  font-size: 12px; font-weight: 600;
+  color: var(--muted); cursor: pointer;
+  background: none; border: none;
+  font-family: var(--font-body);
+  padding: 0; margin-bottom: 8px;
+  transition: color var(--transition);
+  display: flex; align-items: center; gap: 5px;
+}
+.comments-toggle:hover { color: var(--accent); }
+.comments-body { display: none; }
+.comments-body.open { display: block; }
+
+.comment-list { margin-bottom: 8px; }
+.comment-item {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px; color: var(--ink2); line-height: 1.5;
+}
+.comment-item:last-child { border-bottom: none; }
+.comment-item strong { color: var(--ink); font-size: 11.5px; }
+.comment-time { font-size: 10.5px; color: var(--muted); margin-left: 6px; }
+
+.comment-input-row {
+  display: flex; gap: 7px; align-items: center;
+}
+.comment-input {
+  flex: 1; background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 100px;
+  color: var(--ink); font-family: var(--font-body);
+  font-size: 12px; padding: 6px 14px; outline: none;
+  transition: border-color var(--transition);
+}
+.comment-input:focus { border-color: var(--accent); }
+.comment-submit {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--accent); color: #fff;
+  border: none; cursor: pointer;
+  font-size: 14px; display: flex; align-items: center; justify-content: center;
+  transition: background var(--transition), transform var(--transition);
+  flex-shrink: 0;
+}
+.comment-submit:hover { background: var(--accent2); transform: scale(1.1); }
+
+/* Empty state */
+.empty-state {
+  grid-column: 1/-1;
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--muted);
+}
+.empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-msg { font-size: 15px; }
+
+/* ============================================================
+   REPORT FORM
+============================================================ */
+.form-wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+.form-title    { font-family: var(--font-head); font-size: 46px; letter-spacing: 0.03em; margin-bottom: 0.25rem; }
+.form-subtitle { font-size: 14px; color: var(--muted); margin-bottom: 2rem; }
+.form-section  { margin-bottom: 1.4rem; }
+
+.form-section label {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ink2); margin-bottom: 8px;
+}
+.char-counter { font-size: 11px; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
+.char-counter.warn { color: var(--accent); }
+
+.form-section input,
+.form-section textarea,
+.form-section select {
+  width: 100%;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  padding: 12px 14px;
+  outline: none;
+  transition: border-color var(--transition), background var(--transition);
+  appearance: none;
+}
+.form-section input:focus,
+.form-section textarea:focus,
+.form-section select:focus { border-color: var(--accent); }
+.form-section textarea { resize: vertical; min-height: 100px; }
+.field-error { border-color: var(--accent) !important; }
+.error-msg { font-size: 11.5px; color: var(--accent); margin-top: 5px; display: none; }
+.error-msg.show { display: block; }
+
+/* Category grid */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.cat-btn {
+  padding: 10px 8px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer; text-align: center;
+  transition: all var(--transition);
+  font-family: var(--font-body);
+}
+.cat-btn:hover    { border-color: var(--accent); }
+.cat-btn.selected { border-color: var(--accent); background: rgba(230,62,47,0.06); }
+.cat-icon  { font-size: 22px; margin-bottom: 4px; }
+.cat-label { font-size: 11px; font-weight: 600; color: var(--ink2); }
+
+/* Multi-image upload */
+.upload-area {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition);
+  background: var(--surface);
+  position: relative;
+}
+.upload-area:hover { border-color: var(--accent); background: rgba(230,62,47,0.03); }
+.upload-area input[type="file"] { display: none; }
+.upload-icon { font-size: 32px; margin-bottom: 8px; }
+.upload-text { font-size: 14px; font-weight: 500; color: var(--ink2); }
+.upload-sub  { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+.image-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.preview-thumb {
+  position: relative;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  aspect-ratio: 1;
+  animation: fadeUp 0.3s ease;
+}
+.preview-thumb img {
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+.preview-thumb .remove-thumb {
+  position: absolute; top: 4px; right: 4px;
+  width: 20px; height: 20px;
+  background: rgba(0,0,0,0.65); color: #fff;
+  border: none; border-radius: 50%; cursor: pointer;
+  font-size: 11px; display: flex; align-items: center; justify-content: center;
+  transition: background var(--transition);
+}
+.preview-thumb .remove-thumb:hover { background: var(--accent); }
+
+/* Complaint letter */
+.letter-box {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1.5rem;
+  font-size: 13px; line-height: 1.8;
+  color: var(--ink);
+  margin-top: 1.5rem;
+  display: none; position: relative;
+  transition: background var(--transition), border-color var(--transition);
+}
+.letter-box.show { display: block; animation: fadeUp 0.35s ease; }
+.letter-header {
+  font-family: var(--font-head);
+  font-size: 20px; letter-spacing: 0.05em;
+  margin-bottom: 1rem; color: var(--ink);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.75rem;
+}
+.letter-actions { display: flex; gap: 8px; position: absolute; top: 1rem; right: 1rem; }
+.copy-btn, .close-letter-btn {
+  font-size: 12px; font-weight: 600;
+  padding: 5px 13px; border-radius: 100px;
+  border: none; cursor: pointer;
+  transition: background var(--transition);
+  font-family: var(--font-body);
+}
+.copy-btn { background: var(--ink); color: #fff; }
+.copy-btn:hover { background: var(--accent); }
+.close-letter-btn { background: var(--border); color: var(--ink2); }
+.close-letter-btn:hover { background: var(--ink); color: #fff; }
+
+/* Submit button */
+.submit-btn {
+  width: 100%; padding: 15px;
+  font-family: var(--font-head);
+  font-size: 20px; letter-spacing: 0.08em;
+  background: var(--accent); color: #fff;
+  border: none; border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition), transform var(--transition);
+  margin-top: 0.5rem; position: relative; overflow: hidden;
+}
+.submit-btn:hover   { background: var(--accent2); transform: translateY(-2px); }
+.submit-btn:active  { transform: scale(0.98); }
+.submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+/* Loading spinner */
+.spinner {
+  display: inline-block;
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  vertical-align: middle; margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   TOAST
+============================================================ */
+.toast {
+  position: fixed;
+  bottom: 2rem; left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--ink); color: var(--bg);
+  font-size: 14px; font-weight: 500;
+  padding: 11px 22px; border-radius: 100px;
+  z-index: 9999;
+  transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  white-space: nowrap;
+  display: flex; align-items: center; gap: 8px;
+  max-width: 90vw;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.success::before { content: '✓'; color: #4ade80; font-weight: 700; }
+.toast.error::before   { content: '!'; color: var(--accent); font-weight: 700; }
+.toast.info::before    { content: '🔔'; }
+
+/* ============================================================
+   LOADING OVERLAY
+============================================================ */
+.loading-overlay {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  z-index: 9997;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 16px;
+  transition: opacity 0.4s ease;
+}
+.loading-overlay.hidden { opacity: 0; pointer-events: none; }
+.loading-logo {
+  font-family: var(--font-head);
+  font-size: 42px; letter-spacing: 0.05em;
+  color: var(--ink);
+}
+.loading-logo span { color: var(--accent); }
+.loading-bar {
+  width: 160px; height: 3px;
+  background: var(--border);
+  border-radius: 100px; overflow: hidden;
+}
+.loading-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 100px;
+  animation: loadBar 1.2s ease forwards;
+}
+@keyframes loadBar { from { width: 0; } to { width: 100%; } }
+
+/* ============================================================
+   RESPONSIVE
+============================================================ */
+@media (max-width: 900px) {
+  .dash-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .hero            { grid-template-columns: 1fr; padding: 2rem 1.25rem; }
+  .hero-right      { display: none; }
+  nav              { padding: 0.9rem 1.25rem; gap: 8px; }
+  .nav-tabs        { display: none; }
+  .logo            { font-size: 22px; }
+  .category-grid   { grid-template-columns: repeat(2, 1fr); }
+  .dash-cards      { grid-template-columns: 1fr 1fr; }
+  .search-bar      { width: 100%; }
+  .feed-header     { flex-direction: column; align-items: flex-start; }
+  .report-nav-btn  { font-size: 12px; padding: 7px 14px; }
+}
+@media (max-width: 400px) {
+  .dash-cards { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-logo">FIX<span>MY</span>CITY</div>
+  <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">FIX<span>MY</span>CITY</div>
+
+  <div class="nav-tabs">
+    <button class="tab active"  onclick="showPage('home')">Home</button>
+    <button class="tab"         onclick="showPage('dashboard')">Dashboard</button>
+    <button class="tab"         onclick="showPage('feed')">Issues</button>
+    <button class="tab"         onclick="showPage('report')">Report</button>
+  </div>
+
+  <div class="nav-right">
+    <!-- Notification bell -->
+    <div class="notif-wrap">
+      <button class="notif-btn" id="notif-btn" onclick="toggleNotif()" title="Notifications">🔔
+        <span class="notif-badge" id="notif-badge">0</span>
+      </button>
+      <div class="notif-panel" id="notif-panel">
+        <div class="notif-head">
+          <span class="notif-head-title">Notifications</span>
+          <button class="notif-clear" onclick="clearNotifs()">Clear all</button>
+        </div>
+        <div class="notif-list" id="notif-list">
+          <div class="notif-empty">No notifications yet</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dark mode toggle -->
+    <button class="dark-toggle" id="dark-toggle" onclick="toggleDark()" title="Toggle dark mode">🌙</button>
+
+    <button class="report-nav-btn" onclick="showPage('report')">+ Report Issue</button>
+  </div>
+</nav>
+
+<!-- ============================================================
+     HOME PAGE
+============================================================ -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <div class="hero-left">
+      <div class="hero-tag">Civic Action Platform</div>
+      <h1>YOUR CITY <span class="line2">NEEDS YOU.</span></h1>
+      <p>Spot a pothole, broken streetlight, or overflowing garbage? Report it in 30 seconds. Your community upvotes it. The municipality fixes it.</p>
+      <div class="hero-btns">
+        <button class="btn-primary" onclick="showPage('report')">Report an Issue</button>
+        <button class="btn-secondary" onclick="showPage('feed')">See All Reports →</button>
+      </div>
+      <div class="stats-strip">
+        <div class="stat-item">
+          <div class="stat-num" id="stat-reports">0</div>
+          <div class="stat-label">Issues Reported</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="stat-fixed">0</div>
+          <div class="stat-label">Issues Fixed</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="stat-votes">0</div>
+          <div class="stat-label">Upvotes Cast</div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div class="preview-stack">
+        <div class="preview-card">
+          <span class="pc-tag tag-road">Road</span>
+          <div class="pc-title">Large pothole on NH-44 near Namakkal bus stand</div>
+          <div class="pc-loc">Near bus stand, Namakkal town</div>
+          <div class="pc-footer">
+            <button class="upvote-btn" onclick="this.classList.toggle('voted');this.textContent=this.classList.contains('voted')?'▲ 24':'▲ 23'">▲ 23</button>
+            <span class="pc-time"><span class="status-dot dot-progress"></span>In Progress</span>
+          </div>
+        </div>
+        <div class="preview-card">
+          <span class="pc-tag tag-light">Streetlight</span>
+          <div class="pc-title">3 streetlights broken near Rasipuram market</div>
+          <div class="pc-loc">Market Road, Rasipuram</div>
+          <div class="pc-footer">
+            <button class="upvote-btn" onclick="this.classList.toggle('voted');this.textContent=this.classList.contains('voted')?'▲ 42':'▲ 41'">▲ 41</button>
+            <span class="pc-time"><span class="status-dot dot-open"></span>Open</span>
+          </div>
+        </div>
+        <div class="preview-card">
+          <span class="pc-tag tag-water">Water</span>
+          <div class="pc-title">Water pipe leaking near Tiruchengode temple</div>
+          <div class="pc-loc">Temple Street, Tiruchengode</div>
+          <div class="pc-footer">
+            <button class="upvote-btn" onclick="this.classList.toggle('voted');this.textContent=this.classList.contains('voted')?'▲ 19':'▲ 18'">▲ 18</button>
+            <span class="pc-time"><span class="status-dot dot-fixed"></span>Fixed</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     DASHBOARD PAGE
+============================================================ -->
+<div id="page-dashboard" class="page">
+  <div class="dashboard-wrap">
+    <div class="dash-title">DASHBOARD</div>
+    <div class="dash-subtitle">Real-time overview of civic issues across Namakkal District</div>
+
+    <div class="dash-cards">
+      <div class="dash-card dash-card-accent">
+        <div class="dash-card-icon">📋</div>
+        <div class="dash-card-num" id="dash-total">0</div>
+        <div class="dash-card-label">Total Issues</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-icon">🔓</div>
+        <div class="dash-card-num" id="dash-open">0</div>
+        <div class="dash-card-label">Open Issues</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-icon">⚙️</div>
+        <div class="dash-card-num" id="dash-progress">0</div>
+        <div class="dash-card-label">In Progress</div>
+      </div>
+      <div class="dash-card dash-card-green">
+        <div class="dash-card-icon">✅</div>
+        <div class="dash-card-num" id="dash-fixed">0</div>
+        <div class="dash-card-label">Fixed</div>
+      </div>
+      <div class="dash-card dash-card-blue">
+        <div class="dash-card-icon">▲</div>
+        <div class="dash-card-num" id="dash-votes">0</div>
+        <div class="dash-card-label">Total Upvotes</div>
+      </div>
+    </div>
+
+    <div class="dash-row">
+      <div class="dash-panel">
+        <div class="dash-panel-title">Issues by Category</div>
+        <div id="cat-bars"></div>
+      </div>
+      <div class="dash-panel">
+        <div class="dash-panel-title">Top Category</div>
+        <div id="top-cat-display" style="margin-bottom:1.5rem;"></div>
+        <div class="dash-panel-title">Resolution Rate</div>
+        <div class="bar-item">
+          <div class="bar-label-row">
+            <span>Fixed</span>
+            <span id="res-pct">0%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill green" id="res-bar" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="bar-item" style="margin-top:12px">
+          <div class="bar-label-row">
+            <span>In Progress</span>
+            <span id="prog-pct">0%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill blue" id="prog-bar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dash-panel">
+      <div class="dash-panel-title">Recent Activity</div>
+      <div id="activity-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     FEED PAGE
+============================================================ -->
+<div id="page-feed" class="page">
+  <div class="feed-wrap">
+    <div class="feed-header">
+      <div class="feed-title">ALL ISSUES</div>
+      <div class="search-bar">
+        <span>🔍</span>
+        <input type="text" id="search-input" placeholder="Search issues…" oninput="renderIssues()"/>
+      </div>
+    </div>
+    <div class="filters">
+      <button class="filter-btn active" onclick="filterIssues('all',this)">All</button>
+      <button class="filter-btn" onclick="filterIssues('Road',this)">🛣️ Road</button>
+      <button class="filter-btn" onclick="filterIssues('Streetlight',this)">💡 Streetlight</button>
+      <button class="filter-btn" onclick="filterIssues('Water',this)">💧 Water</button>
+      <button class="filter-btn" onclick="filterIssues('Garbage',this)">🗑️ Garbage</button>
+      <button class="filter-btn" onclick="filterIssues('Park',this)">🌳 Park</button>
+      <button class="filter-btn" onclick="filterIssues('Other',this)">📌 Other</button>
+    </div>
+    <div class="issues-grid" id="issues-grid"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     REPORT PAGE
+============================================================ -->
+<div id="page-report" class="page">
+  <div class="form-wrap">
+    <div class="form-title">REPORT ISSUE</div>
+    <div class="form-subtitle">Takes 30 seconds. Your report goes straight to the community.</div>
+
+    <!-- Category -->
+    <div class="form-section">
+      <label>Category</label>
+      <div class="category-grid">
+        <button class="cat-btn" onclick="selectCat(this,'Road')">
+          <div class="cat-icon">🛣️</div><div class="cat-label">Road / Pothole</div>
+        </button>
+        <button class="cat-btn" onclick="selectCat(this,'Streetlight')">
+          <div class="cat-icon">💡</div><div class="cat-label">Streetlight</div>
+        </button>
+        <button class="cat-btn" onclick="selectCat(this,'Water')">
+          <div class="cat-icon">💧</div><div class="cat-label">Water / Drain</div>
+        </button>
+        <button class="cat-btn" onclick="selectCat(this,'Garbage')">
+          <div class="cat-icon">🗑️</div><div class="cat-label">Garbage</div>
+        </button>
+        <button class="cat-btn" onclick="selectCat(this,'Park')">
+          <div class="cat-icon">🌳</div><div class="cat-label">Park / Garden</div>
+        </button>
+        <button class="cat-btn" onclick="selectCat(this,'Other')">
+          <div class="cat-icon">📌</div><div class="cat-label">Other</div>
+        </button>
+      </div>
+      <div class="error-msg" id="err-cat">Please select a category.</div>
+    </div>
+
+    <!-- Title -->
+    <div class="form-section">
+      <label>
+        Issue Title
+        <span class="char-counter" id="title-counter">0 / 80</span>
+      </label>
+      <input type="text" id="issue-title" placeholder="e.g. Large pothole near bus stand" maxlength="80"
+        oninput="updateCounter('issue-title','title-counter',80)"/>
+      <div class="error-msg" id="err-title">Title must be at least 10 characters.</div>
+    </div>
+
+    <!-- Description -->
+    <div class="form-section">
+      <label>
+        Description
+        <span class="char-counter" id="desc-counter">0 / 500</span>
+      </label>
+      <textarea id="issue-desc" placeholder="Describe the problem — how bad is it, how long has it been there?" maxlength="500"
+        oninput="updateCounter('issue-desc','desc-counter',500)"></textarea>
+      <div class="error-msg" id="err-desc">Description must be at least 20 characters.</div>
+    </div>
+
+    <!-- Location -->
+    <div class="form-section">
+      <label>Location</label>
+      <input type="text" id="issue-loc" placeholder="e.g. Near Namakkal bus stand, NH-44"/>
+      <div class="error-msg" id="err-loc">Please enter the location.</div>
+    </div>
+
+    <!-- Town -->
+    <div class="form-section">
+      <label>Town / Area</label>
+      <select id="category" onchange="showHelpline()">        
+      <option value="">— Select town —</option>
+        <option>Namakkal town</option>
+        <option>Tiruchengode</option>
+        <option>Rasipuram</option>
+        <option>Kumarapalayam</option>
+        <option>Paramathi</option>
+        <option>Sendamangalam</option>
+        <option>Mohanur</option>
+        <option>Kollihills</option>
+      </select>
+      <div class="error-msg" id="err-town">Please select a town.</div>
+    </div>
+
+    <!-- Multi-image upload -->
+    <div class="form-section">
+      <label>Photos of the Problem <span style="text-transform:none;letter-spacing:0;font-weight:400;font-size:11px;color:var(--muted);">up to 5 images</span></label>
+      <div class="upload-area" id="upload-area" onclick="document.getElementById('photo-input').click()">
+        <input type="file" id="photo-input" accept="image/*" multiple onchange="handlePhotos(event)"/>
+        <div id="upload-placeholder">
+          <div class="upload-icon">📷</div>
+          <div class="upload-text">Tap to upload photos</div>
+          <div class="upload-sub">JPG, PNG or WEBP · Max 5MB each · Up to 5 images</div>
+        </div>
+      </div>
+      <div class="image-preview-grid" id="image-preview-grid"></div>
+    </div>
+
+    <!-- Name -->
+    <div class="form-section">
+      <label>Your Name <span style="text-transform:none;letter-spacing:0;font-weight:400;font-size:11px;color:var(--muted);">optional</span></label>
+      <input type="text" id="issue-name" placeholder="Anonymous"/>
+    </div>
+
+    <button class="submit-btn" id="submit-btn" onclick="submitIssue()">SUBMIT REPORT →</button>
+
+    <!-- Generated complaint letter -->
+    <div class="letter-box" id="letter-box">
+      <div class="letter-header">COMPLAINT LETTER</div>
+      <div class="letter-actions">
+        <button class="copy-btn" onclick="copyLetter()">Copy</button>
+        <button class="close-letter-btn" onclick="closeLetter()">Close</button>
+      </div>
+      <div id="letter-content"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+/* ============================================================
+   STATE
+============================================================ */
+let selectedCategory = '';
+let selectedPhotos   = [];   // array of base64 strings
+let currentFilter    = 'all';
+let notifications    = [];
+let notifCount       = 0;
+let votedIds         = new Set();
+let commentIdCounter = 0;
+
+const SAMPLE_ISSUES = [
+  { id:1, title:"Large pothole on NH-44 near bus stand", desc:"Deep pothole causing accidents especially at night. Two-wheelers have fallen here.", loc:"Near bus stand, Namakkal town", town:"Namakkal town", cat:"Road", votes:23, status:"progress", time:"2 days ago", reporter:"Murugan R.", photos:[], comments:[{author:"Lakshmi P.",text:"This has been here for months!",time:"1 day ago"},{author:"Anonymous",text:"My bike tyre burst here last week.",time:"12 hrs ago"}] },
+  { id:2, title:"3 streetlights broken near Rasipuram market", desc:"Street is completely dark after 8pm. Women feel unsafe walking home.", loc:"Market Road, Rasipuram", town:"Rasipuram", cat:"Streetlight", votes:41, status:"open", time:"5 days ago", reporter:"Priya K.", photos:[], comments:[{author:"Ravi S.",text:"Please fix urgently!",time:"4 days ago"}] },
+  { id:3, title:"Water pipe leaking near Tiruchengode temple", desc:"Pipe leaking for 2 weeks. Water wastage and road getting damaged.", loc:"Temple Street, Tiruchengode", town:"Tiruchengode", cat:"Water", votes:18, status:"fixed", time:"1 week ago", reporter:"Senthil V.", photos:[], comments:[] },
+  { id:4, title:"Garbage not collected for 10 days in Kumarapalayam", desc:"Garbage piling up near the main road. Very bad smell affecting nearby residents.", loc:"Main Road, Kumarapalayam", town:"Kumarapalayam", cat:"Garbage", votes:55, status:"open", time:"10 days ago", reporter:"Kavitha S.", photos:[], comments:[{author:"Murugesan K.",text:"The smell is unbearable. Please act fast.",time:"8 days ago"},{author:"Sumathi R.",text:"Children walking to school have to pass this every day.",time:"6 days ago"}] },
+  { id:5, title:"Road completely broken after rain in Paramathi", desc:"The road near the school has no surface left after heavy rain. Children struggling.", loc:"School Road, Paramathi", town:"Paramathi", cat:"Road", votes:34, status:"open", time:"3 days ago", reporter:"Anonymous", photos:[], comments:[] },
+  { id:6, title:"Drain overflow causing flooding near Mohanur", desc:"Blocked drain causes flooding every time it rains. Houses getting affected.", loc:"Colony Street, Mohanur", town:"Mohanur", cat:"Water", votes:29, status:"progress", time:"4 days ago", reporter:"Rajan M.", photos:[], comments:[{author:"Geetha V.",text:"Happened again after yesterday's rain.",time:"1 day ago"}] },
+];
+
+let issues = SAMPLE_ISSUES.map(i => ({ ...i, comments: i.comments.map(c => ({...c})) }));
+let nextId = issues.length + 1;
+
+/* ============================================================
+   DARK MODE
+============================================================ */
+function initDark() {
+  const saved = localStorage.getItem('fmc-dark');
+  if (saved === 'true') applyDark(true, false);
+}
+
+function toggleDark() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  applyDark(!isDark, true);
+}
+
+function applyDark(dark, save) {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : '');
+  document.getElementById('dark-toggle').textContent = dark ? '☀️' : '🌙';
+  if (save) localStorage.setItem('fmc-dark', dark);
+}
+
+/* ============================================================
+   NOTIFICATIONS
+============================================================ */
+function addNotif(msg) {
+  notifications.unshift({ msg, time: 'Just now' });
+  notifCount++;
+  renderNotifs();
+}
+
+function renderNotifs() {
+  const badge = document.getElementById('notif-badge');
+  const list  = document.getElementById('notif-list');
+  badge.textContent = notifCount;
+  badge.classList.toggle('visible', notifCount > 0);
+
+  if (notifications.length === 0) {
+    list.innerHTML = '<div class="notif-empty">No notifications yet</div>';
+    return;
+  }
+  list.innerHTML = notifications.slice(0, 10).map(n =>
+    `<div class="notif-item">${n.msg} <span style="color:var(--muted);font-size:11px;">· ${n.time}</span></div>`
+  ).join('');
+}
+
+function toggleNotif() {
+  const panel = document.getElementById('notif-panel');
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) {
+    notifCount = 0;
+    document.getElementById('notif-badge').classList.remove('visible');
+  }
+}
+
+function clearNotifs() {
+  notifications = [];
+  notifCount = 0;
+  renderNotifs();
+  document.getElementById('notif-panel').classList.remove('open');
+}
+
+// Close notif panel on outside click
+document.addEventListener('click', e => {
+  const wrap  = document.getElementById('notif-panel');
+  const btn   = document.getElementById('notif-btn');
+  if (!wrap.contains(e.target) && !btn.contains(e.target)) {
+    wrap.classList.remove('open');
+  }
+});
+
+/* ============================================================
+   PAGE NAVIGATION
+============================================================ */
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t => {
+    const map = { home:'home', dashboard:'dashboard', feed:'issues', report:'report' };
+    if (t.textContent.toLowerCase().trim() === map[name]) t.classList.add('active');
+  });
+  if (name === 'feed')      renderIssues();
+  if (name === 'home')      updateHomeStats();
+  if (name === 'dashboard') updateDashboard();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ============================================================
+   HOME STATS
+============================================================ */
+function updateHomeStats() {
+  animateNum('stat-reports', issues.length);
+  animateNum('stat-fixed',   issues.filter(i => i.status === 'fixed').length);
+  animateNum('stat-votes',   issues.reduce((s, i) => s + i.votes, 0));
+}
+
+function animateNum(id, target) {
+  let cur = 0;
+  const el   = document.getElementById(id);
+  const step = Math.max(1, Math.ceil(target / 30));
+  clearInterval(el._anim);
+  el._anim = setInterval(() => {
+    cur = Math.min(cur + step, target);
+    el.textContent = cur;
+    if (cur >= target) clearInterval(el._anim);
+  }, 40);
+}
+
+/* ============================================================
+   DASHBOARD
+============================================================ */
+function updateDashboard() {
+  const total    = issues.length;
+  const open     = issues.filter(i => i.status === 'open').length;
+  const progress = issues.filter(i => i.status === 'progress').length;
+  const fixed    = issues.filter(i => i.status === 'fixed').length;
+  const votes    = issues.reduce((s, i) => s + i.votes, 0);
+
+  animateNum('dash-total',    total);
+  animateNum('dash-open',     open);
+  animateNum('dash-progress', progress);
+  animateNum('dash-fixed',    fixed);
+  animateNum('dash-votes',    votes);
+
+  // Resolution rate
+  const resPct  = total ? Math.round((fixed / total) * 100) : 0;
+  const progPct = total ? Math.round((progress / total) * 100) : 0;
+  setTimeout(() => {
+    document.getElementById('res-bar').style.width  = resPct + '%';
+    document.getElementById('prog-bar').style.width = progPct + '%';
+    document.getElementById('res-pct').textContent  = resPct + '%';
+    document.getElementById('prog-pct').textContent = progPct + '%';
+  }, 100);
+
+  // Category bars
+  const cats = ['Road','Streetlight','Water','Garbage','Park','Other'];
+  const catIcons = { Road:'🛣️', Streetlight:'💡', Water:'💧', Garbage:'🗑️', Park:'🌳', Other:'📌' };
+  const counts = {};
+  cats.forEach(c => counts[c] = issues.filter(i => i.cat === c).length);
+  const maxCount = Math.max(...Object.values(counts), 1);
+
+  document.getElementById('cat-bars').innerHTML = cats.map(c => `
+    <div class="bar-item">
+      <div class="bar-label-row">
+        <span>${catIcons[c]} ${c}</span>
+        <span>${counts[c]}</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:0%" data-w="${Math.round((counts[c]/maxCount)*100)}"></div>
+      </div>
+    </div>
+  `).join('');
+  setTimeout(() => {
+    document.querySelectorAll('#cat-bars .bar-fill').forEach(bar => {
+      bar.style.width = bar.dataset.w + '%';
+    });
+  }, 100);
+
+  // Top category
+  const topCat = cats.reduce((a, b) => counts[a] >= counts[b] ? a : b);
+  const tagClass = { Road:'tag-road', Streetlight:'tag-light', Water:'tag-water', Garbage:'tag-garbage', Park:'tag-park', Other:'tag-other' };
+  document.getElementById('top-cat-display').innerHTML = `
+    <div style="font-size:14px;color:var(--ink2);margin-bottom:6px;">Most reported issue type:</div>
+    <span class="pc-tag ${tagClass[topCat]}" style="font-size:13px;padding:5px 16px;">
+      ${catIcons[topCat]} ${topCat} — ${counts[topCat]} reports
+    </span>
+  `;
+
+  // Recent activity
+  const recent = [...issues].sort((a,b) => b.id - a.id).slice(0, 5);
+  document.getElementById('activity-list').innerHTML = recent.map(i => `
+    <div class="activity-item">
+      <div class="activity-dot"></div>
+      <div><strong>${i.reporter}</strong> reported "${i.title.substring(0,50)}${i.title.length>50?'…':''}" in <strong>${i.town}</strong> · ${i.time}</div>
+    </div>
+  `).join('');
+}
+
+/* ============================================================
+   FILTER & SEARCH
+============================================================ */
+function filterIssues(cat, btn) {
+  currentFilter = cat;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderIssues();
+}
+
+/* ============================================================
+   RENDER ISSUES
+============================================================ */
+function getCatTag(cat) {
+  return { Road:'tag-road', Streetlight:'tag-light', Water:'tag-water', Garbage:'tag-garbage', Park:'tag-park', Other:'tag-other' }[cat] || 'tag-other';
+}
+
+function getStatusBadge(status) {
+  if (status === 'open')     return '<span class="status-badge badge-open">Open</span>';
+  if (status === 'progress') return '<span class="status-badge badge-progress">In Progress</span>';
+  return '<span class="status-badge badge-fixed">Fixed</span>';
+}
+
+function renderPhotos(photos) {
+  if (!photos || photos.length === 0) return '';
+  const cls = photos.length === 1 ? 'single' : photos.length === 2 ? 'two' : 'multi';
+  return `<div class="ic-photos ${cls}">
+    ${photos.slice(0,4).map(p => `<img src="${p}" alt="Issue photo"/>`).join('')}
+  </div>`;
+}
+
+function renderIssues() {
+  const grid    = document.getElementById('issues-grid');
+  const query   = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+  let filtered  = currentFilter === 'all' ? issues : issues.filter(i => i.cat === currentFilter);
+
+  if (query) {
+    filtered = filtered.filter(i =>
+      i.title.toLowerCase().includes(query) ||
+      i.desc.toLowerCase().includes(query)  ||
+      i.loc.toLowerCase().includes(query)   ||
+      i.town.toLowerCase().includes(query)
+    );
+  }
+
+  const sorted = [...filtered].sort((a, b) => b.votes - a.votes);
+
+  if (sorted.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <div class="empty-msg">No issues found${query ? ' for "' + query + '"' : ' in this category'}.</div>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = sorted.map((issue, idx) => {
+    const commentsHtml = issue.comments.length > 0
+      ? issue.comments.map(c => `
+          <div class="comment-item">
+            <strong>${escHtml(c.author)}</strong>
+            <span class="comment-time">${c.time}</span><br>
+            ${escHtml(c.text)}
+          </div>`).join('')
+      : '<div style="font-size:12px;color:var(--muted);padding:8px 0;">No comments yet. Be the first!</div>';
+
+    return `
+    <div class="issue-card" style="animation-delay:${idx * 0.05}s">
+      ${renderPhotos(issue.photos)}
+      <div class="ic-head">
+        <span class="pc-tag ${getCatTag(issue.cat)}">${issue.cat}</span>
+        ${getStatusBadge(issue.status)}
+      </div>
+      <div class="ic-title">${escHtml(issue.title)}</div>
+      <div class="ic-body">${escHtml(issue.desc)}</div>
+      <div class="ic-loc">📍 ${escHtml(issue.loc)}</div>
+      <div class="ic-footer">
+        <button class="upvote-btn ${votedIds.has(issue.id) ? 'voted' : ''}"
+          onclick="upvote(${issue.id}, this)">▲ ${issue.votes}</button>
+        <div class="ic-meta">${escHtml(issue.reporter)} · ${issue.time}</div>
+      </div>
+      <div class="comments-section">
+        <button class="comments-toggle" onclick="toggleComments(this)">
+          💬 ${issue.comments.length} Comment${issue.comments.length !== 1 ? 's' : ''}
+        </button>
+        <div class="comments-body">
+          <div class="comment-list">${commentsHtml}</div>
+          <div class="comment-input-row">
+            <input class="comment-input" type="text" placeholder="Add a comment…" id="comment-input-${issue.id}"/>
+            <button class="comment-submit" onclick="addComment(${issue.id})" title="Post comment">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleComments(btn) {
+  const body = btn.nextElementSibling;
+  body.classList.toggle('open');
+  const isOpen = body.classList.contains('open');
+  btn.style.color = isOpen ? 'var(--accent)' : '';
+}
+
+/* ============================================================
+   UPVOTE
+============================================================ */
+function upvote(id, btn) {
+  const issue = issues.find(i => i.id === id);
+  if (!issue) return;
+
+  if (votedIds.has(id)) {
+    votedIds.delete(id);
+    issue.votes--;
+    btn.classList.remove('voted');
+  } else {
+    votedIds.add(id);
+    issue.votes++;
+    btn.classList.add('voted');
+    addNotif(`Your upvote was counted on <strong>"${issue.title.substring(0,40)}…"</strong>`);
+  }
+  btn.innerHTML = `▲ ${issue.votes}`;
+}
+
+/* ============================================================
+   COMMENTS
+============================================================ */
+function addComment(issueId) {
+  const input = document.getElementById(`comment-input-${issueId}`);
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) return;
+
+  const issue = issues.find(i => i.id === issueId);
+  if (!issue) return;
+
+  issue.comments.push({ author: 'You', text, time: 'Just now' });
+  input.value = '';
+  addNotif(`You commented on <strong>"${issue.title.substring(0,40)}…"</strong>`);
+  renderIssues();
+
+  // Re-open the comment section for that card after re-render
+  setTimeout(() => {
+    const cards = document.querySelectorAll('.issue-card');
+    for (const card of cards) {
+      const upBtn = card.querySelector('.upvote-btn');
+      if (upBtn && upBtn.getAttribute('onclick') && upBtn.getAttribute('onclick').includes(`upvote(${issueId},`)) {
+        const toggle = card.querySelector('.comments-toggle');
+        const body   = card.querySelector('.comments-body');
+        if (toggle && body) {
+          body.classList.add('open');
+          toggle.style.color = 'var(--accent)';
+        }
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        break;
+      }
+    }
+  }, 50);
+}
+
+/* ============================================================
+   MULTI-IMAGE UPLOAD
+============================================================ */
+function handlePhotos(event) {
+  const files = Array.from(event.target.files);
+  if (!files.length) return;
+  const remaining = 5 - selectedPhotos.length;
+  if (remaining <= 0) { showToast('Maximum 5 photos allowed.', 'error'); return; }
+
+  const toProcess = files.slice(0, remaining);
+  if (files.length > remaining) showToast(`Only ${remaining} more photo(s) allowed.`, 'info');
+
+  toProcess.forEach(file => {
+    if (file.size > 5 * 1024 * 1024) { showToast(`"${file.name}" exceeds 5MB limit.`, 'error'); return; }
+    const reader = new FileReader();
+    reader.onload = e => {
+      selectedPhotos.push(e.target.result);
+      renderPhotoGrid();
+    };
+    reader.readAsDataURL(file);
+  });
+  event.target.value = '';
+}
+
+function renderPhotoGrid() {
+  const grid        = document.getElementById('image-preview-grid');
+  const placeholder = document.getElementById('upload-placeholder');
+  placeholder.style.display = selectedPhotos.length === 0 ? '' : 'none';
+
+  grid.innerHTML = selectedPhotos.map((src, idx) => `
+    <div class="preview-thumb">
+      <img src="${src}" alt="Preview ${idx+1}"/>
+      <button class="remove-thumb" onclick="removePhoto(${idx})">✕</button>
+    </div>
+  `).join('');
+}
+
+function removePhoto(idx) {
+  selectedPhotos.splice(idx, 1);
+  renderPhotoGrid();
+}
+
+/* ============================================================
+   FORM HELPERS
+============================================================ */
+function selectCat(btn, cat) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedCategory = cat;
+  hideErr('err-cat');
+}
+
+function updateCounter(inputId, counterId, max) {
+  const val = document.getElementById(inputId).value.length;
+  const el  = document.getElementById(counterId);
+  el.textContent = `${val} / ${max}`;
+  el.classList.toggle('warn', val > max * 0.85);
+}
+
+function showErr(id, show = true) {
+  document.getElementById(id).classList.toggle('show', show);
+}
+function hideErr(id) { showErr(id, false); }
+
+function resetForm() {
+  document.getElementById('issue-title').value = '';
+  document.getElementById('issue-desc').value  = '';
+  document.getElementById('issue-loc').value   = '';
+  document.getElementById('issue-name').value  = '';
+  document.getElementById('issue-town').value  = '';
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+  selectedCategory   = '';
+  selectedPhotos     = [];
+  renderPhotoGrid();
+  ['err-cat','err-title','err-desc','err-loc','err-town'].forEach(hideErr);
+  ['title-counter','desc-counter'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = `0 / ${id.includes('title') ? 80 : 500}`;
+  });
+  document.getElementById('letter-box').classList.remove('show');
+}
+
+/* ============================================================
+   SUBMIT ISSUE
+============================================================ */
+function submitIssue() {
+  const title = document.getElementById('issue-title').value.trim();
+  const desc  = document.getElementById('issue-desc').value.trim();
+  const loc   = document.getElementById('issue-loc').value.trim();
+  const town  = document.getElementById('issue-town').value;
+  const name  = document.getElementById('issue-name').value.trim() || 'Anonymous';
+
+  let valid = true;
+  if (!selectedCategory)  { showErr('err-cat');   valid = false; }
+  if (title.length < 10)  { showErr('err-title'); valid = false; } else hideErr('err-title');
+  if (desc.length > 0 && desc.length < 20) { showErr('err-desc'); valid = false; } else hideErr('err-desc');
+  if (!loc)               { showErr('err-loc');   valid = false; } else hideErr('err-loc');
+  if (!town)              { showErr('err-town');  valid = false; } else hideErr('err-town');
+
+  if (!valid) { showToast('Please fix the errors above.', 'error'); return; }
+
+  // Loading state
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Submitting…';
+
+  setTimeout(() => {
+    const newIssue = {
+      id: nextId++,
+      title, desc: desc || 'No description provided.',
+      loc, town, cat: selectedCategory,
+      votes: 1, status: 'open',
+      time: 'Just now', reporter: name,
+      photos: [...selectedPhotos],
+      comments: []
+    };
+
+    issues.unshift(newIssue);
+    votedIds.add(newIssue.id);
+    addNotif(`New issue reported: <strong>"${newIssue.title.substring(0,40)}…"</strong>`);
+
+    generateLetter(newIssue);
+    showToast('Issue reported successfully!', 'success');
+    updateHomeStats();
+
+    btn.disabled = false;
+    btn.innerHTML = 'SUBMIT REPORT →';
+    resetForm();
+  }, 900);
+}
+
+/* ============================================================
+   COMPLAINT LETTER
+============================================================ */
+function generateLetter(issue) {
+  const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  document.getElementById('letter-content').innerHTML = `
+    <p><strong>Date:</strong> ${today}</p><br>
+    <p><strong>To,</strong><br>
+    The Commissioner / Executive Officer,<br>
+    Municipal Corporation / Panchayat Office,<br>
+    ${escHtml(issue.town)}, Namakkal District, Tamil Nadu.</p><br>
+    <p><strong>Subject:</strong> Complaint regarding ${escHtml(issue.cat)} issue at ${escHtml(issue.loc)} — Urgent Attention Required</p><br>
+    <p>Respected Sir/Madam,</p><br>
+    <p>I, ${escHtml(issue.reporter)}, a resident of ${escHtml(issue.town)}, would like to bring to your kind attention a serious civic issue affecting our locality.</p><br>
+    <p><strong>Issue:</strong> ${escHtml(issue.title)}</p>
+    <p><strong>Location:</strong> ${escHtml(issue.loc)}, ${escHtml(issue.town)}</p>
+    <p><strong>Details:</strong> ${escHtml(issue.desc)}</p><br>
+    <p>This issue has been causing significant inconvenience and poses a risk to residents and commuters. I kindly request your office to take immediate action at the earliest.</p><br>
+    <p>Thanking you,</p><br>
+    <p><strong>${escHtml(issue.reporter)}</strong><br>${escHtml(issue.town)}, Namakkal District</p>
+  `;
+  document.getElementById('letter-box').classList.add('show');
+  document.getElementById('letter-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function copyLetter() {
+  const text = document.getElementById('letter-content').innerText;
+  navigator.clipboard.writeText(text).then(() => showToast('Letter copied to clipboard!', 'success'));
+}
+
+function closeLetter() {
+  document.getElementById('letter-box').classList.remove('show');
+}
+
+/* ============================================================
+   TOAST
+============================================================ */
+let toastTimer;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className   = 'toast show' + (type ? ' ' + type : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* ============================================================
+   UTILITY
+============================================================ */
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+initDark();
+updateHomeStats();
+
+// Hide loading overlay
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loading-overlay').classList.add('hidden');
+  }, 1200);
+});
+</script>
+</body>
+</html>
